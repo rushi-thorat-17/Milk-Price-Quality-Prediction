@@ -68,7 +68,7 @@ elif menu == "Prediction":
     st.subheader("Milk Quality Prediction")
 
     # Load model
-    model = pickle.load(open("model.pkl","rb"))
+    model = pickle.load(open(r"C:\Users\user\Milk-Price-Quality-Prediction\Model\model.pkl","rb"))
 
     # User Inputs
     ph = st.slider("pH", 0.0, 14.0, 6.5)
