@@ -1,105 +1,174 @@
 import streamlit as st
 import pandas as pd
 import pickle
-import seaborn as sns
-import matplotlib.pyplot as plt
+import plotly.express as px
 
-# Page configuration
-st.set_page_config(page_title="Milk Quality Prediction 🥛", layout="wide")
+# ---------------- PAGE CONFIG ---------------- #
 
-st.title("Milk Quality Prediction System 🥛")
-st.write("Milk Quality Analysis and Prediction")
+st.set_page_config(
+    page_title="Milk Quality AI Dashboard",
+    page_icon="🥛",
+    layout="wide"
+)
 
-# Load Dataset (Your Path)
+# ---------------- STYLE ---------------- #
+
+st.markdown("""
+<style>
+.main {
+background-color:#f5f7fa;
+}
+
+[data-testid="stSidebar"] {
+background-color:#1f2c3d;
+color:white;
+}
+
+h1 {
+color:#2c3e50;
+}
+</style>
+""", unsafe_allow_html=True)
+
+st.title("🥛 Milk Quality AI Dashboard")
+
+# ---------------- LOAD DATA ---------------- #
+
 df = pd.read_csv(r"C:\Users\user\Milk-Price-Quality-Prediction\Data\milknew.csv")
 
-# Sidebar Menu
-menu = st.sidebar.selectbox(
-    "Select Option",
-    ["Dataset", "EDA", "Prediction"]
+# ---------------- SIDEBAR ---------------- #
+
+st.sidebar.title("Navigation")
+
+page = st.sidebar.radio(
+    "Select Page",
+    ["📂 Dataset","🔍 EDA Analysis","🤖 Prediction"]
 )
 
 # ---------------- DATASET ---------------- #
 
-if menu == "Dataset":
+if page == "📂 Dataset":
 
-    st.subheader("Milk Quality Dataset")
+    st.header("Dataset Overview")
 
-    st.write(df)
+    col1,col2,col3 = st.columns(3)
 
-    st.write("Dataset Shape:")
-    st.write(df.shape)
+    col1.metric("Rows",df.shape[0])
+    col2.metric("Columns",df.shape[1])
+    col3.metric("Unique Grades",df["Grade"].nunique())
 
-    st.write("Dataset Description:")
-    st.write(df.describe())
+    st.markdown("---")
 
+    st.subheader("Dataset Preview")
+
+    st.dataframe(df,use_container_width=True)
+
+    st.subheader("Dataset Summary")
+
+    st.dataframe(df.describe(),use_container_width=True)
 
 # ---------------- EDA ---------------- #
 
-elif menu == "EDA":
+elif page == "🔍 EDA Analysis":
 
-    st.subheader("Exploratory Data Analysis")
+    st.header("Interactive EDA")
 
-    # Grade Distribution
-    st.write("Milk Grade Distribution")
+    tab1,tab2,tab3 = st.tabs(["Histogram","Boxplot","Correlation"])
 
-    fig, ax = plt.subplots()
-    sns.countplot(x="Grade", data=df, ax=ax)
-    st.pyplot(fig)
+    with tab1:
 
-    # Histogram
-    st.write("Feature Distribution")
+        feature = st.selectbox(
+            "Select Feature",
+            ["pH","Temprature","Colour"]
+        )
 
-    df.hist(figsize=(10,6))
-    st.pyplot(plt.gcf())
+        fig = px.histogram(
+            df,
+            x=feature,
+            color="Grade",
+            nbins=30,
+            title=f"{feature} Distribution",
+            color_discrete_sequence=px.colors.qualitative.Set2
+        )
 
-    # Boxplot
-    st.write("Boxplot of Numerical Features")
+        st.plotly_chart(fig,use_container_width=True)
 
-    fig2, ax2 = plt.subplots()
-    sns.boxplot(data=df[["pH","Temprature","Colour"]], ax=ax2)
-    st.pyplot(fig2)
+    with tab2:
 
+        feature = st.selectbox(
+            "Select Feature for Boxplot",
+            ["pH","Temprature","Colour"]
+        )
+
+        fig = px.box(
+            df,
+            x="Grade",
+            y=feature,
+            color="Grade",
+            color_discrete_sequence=px.colors.qualitative.Bold
+        )
+
+        st.plotly_chart(fig,use_container_width=True)
+
+    with tab3:
+
+        df_encoded = df.copy()
+
+        df_encoded["Grade"] = df_encoded["Grade"].map({
+            "low":0,
+            "medium":1,
+            "high":2
+        })
+
+        fig = px.imshow(
+            df_encoded.corr(),
+            text_auto=True,
+            color_continuous_scale="RdBu"
+        )
+
+        st.plotly_chart(fig,use_container_width=True)
 
 # ---------------- PREDICTION ---------------- #
 
-elif menu == "Prediction":
+elif page == "🤖 Prediction":
 
-    st.subheader("Milk Quality Prediction")
+    st.header("Milk Quality Prediction")
 
-    # Load model
     model = pickle.load(open(r"C:\Users\user\Milk-Price-Quality-Prediction\Model\model.pkl","rb"))
 
-    # User Inputs
-    ph = st.slider("pH", 0.0, 14.0, 6.5)
+    col1,col2 = st.columns(2)
 
-    temperature = st.slider("Temperature", 30, 100, 40)
+    with col1:
 
-    taste = st.selectbox("Taste", [0,1])
+        ph = st.slider("pH",0.0,14.0,6.5)
 
-    odor = st.selectbox("Odor", [0,1])
+        temperature = st.slider("Temperature",30,100,40)
 
-    fat = st.selectbox("Fat", [0,1])
+        taste = st.selectbox("Taste",[0,1])
 
-    turbidity = st.selectbox("Turbidity", [0,1])
+        odor = st.selectbox("Odor",[0,1])
 
-    colour = st.slider("Colour", 240, 255, 250)
+    with col2:
 
-    # Prediction Button
+        fat = st.selectbox("Fat",[0,1])
+
+        turbidity = st.selectbox("Turbidity",[0,1])
+
+        colour = st.slider("Colour",240,255,250)
+
     if st.button("Predict Milk Quality"):
 
-        input_data = [[ph, temperature, taste, odor, fat, turbidity, colour]]
+        input_data = [[ph,temperature,taste,odor,fat,turbidity,colour]]
 
         prediction = model.predict(input_data)[0]
 
-        # Decode result
         if prediction == 0:
-            result = "Low Quality Milk"
+            result="Low Quality Milk"
 
         elif prediction == 1:
-            result = "Medium Quality Milk"
+            result="Medium Quality Milk"
 
         else:
-            result = "High Quality Milk"
+            result="High Quality Milk"
 
         st.success(f"Prediction Result: {result}")
